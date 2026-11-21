@@ -62,8 +62,16 @@
     "tsx": "^4.20.6",
     "typescript": "^5.9.3"
   },
+  "packageManager": "npm@12.2.2",
+  "allowScripts": {
+    "bufferutil@4.1.0": true,
+    "esbuild@0.28.2": true,
+    "esbuild@0.25.12": true,
+    "utf-8-validate@6.0.6": true
+  },
   "engines": {
-    "node": ">=20.19"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0",
+    "npm": ">=12.2.2"
   },
   "overrides": {
     "jayson": "5.0.0",

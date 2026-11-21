@@ -2,9 +2,9 @@
 import {mkdir,readFile,writeFile,chmod,rename} from "node:fs/promises";
 import {homedir,userInfo} from "node:os";import {join} from "node:path";import {randomBytes} from "node:crypto";
 import {execFile} from "node:child_process";import {promisify} from "node:util";import {Pool} from "pg";
-const exec=promisify(execFile),bin="/usr/lib/postgresql/16/bin",database="mintbot_research8",owner="mintbot_migration8",runtime="mintbot_runtime8";
+const exec=promisify(execFile),bin=process.env.MINTBOT_TEST_PG_BIN??"/usr/lib/postgresql/16/bin",database="mintbot_research8",owner="mintbot_migration8",runtime="mintbot_runtime8";
 export async function authenticatedPostgres(root=join(homedir(),".local/state/mintbot-phase8-postgres")) {
- const marker=join(root,"MINTBOT_PHASE8_PRIVATE_CLUSTER"),data=join(root,"data"),socket=join(root,"socket"),secretPath=join(root,"credentials.json"),admin=userInfo().username;
+ const marker=join(root,"MINTBOT_PHASE8_PRIVATE_CLUSTER"),data=join(root,"data"),socket=process.env.MINTBOT_TEST_SOCKET_ROOT?join(process.env.MINTBOT_TEST_SOCKET_ROOT,"p8"):join(root,"socket"),secretPath=join(root,"credentials.json"),admin=userInfo().username;
  let reused=false;try{reused=(await readFile(marker,"utf8"))==="mintbot-authenticated-research-v8\n";}catch(e){if((e as NodeJS.ErrnoException).code!=="ENOENT")throw e;}
  if(!reused){
   await mkdir(root,{mode:0o700});await writeFile(marker,"mintbot-authenticated-research-v8\n",{flag:"wx",mode:0o600});await mkdir(socket,{mode:0o700});

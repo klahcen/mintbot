@@ -1,0 +1,54 @@
+title = "Mintbot defaults with reviewed public evidence exceptions"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "SHA-256 source file checksums in historical checksum manifests"
+condition = "AND"
+paths = ['''(^|/)docs/phase[0-9]+/([^/]+/)*([^/]*sha256|protected-before|source-change-summary)\.json$''']
+regexTarget = "line"
+regexes = ['''^\s*"[^"\n]+\.(ts|tsx|mjs|py|json|sql|yaml|css|html|log|txt)":\s*"[a-f0-9]{64}",?\s*$''']
+
+[[rules.allowlists]]
+description = "Public Solana account addresses in recorded on-chain JSON evidence"
+condition = "AND"
+paths = ['''(^|/)docs/phase[0-9]+/.*\.json$''']
+regexTarget = "match"
+regexes = ['''^"?(accountKey|pubkey|tokenAccount|token_x_mint|user_token_in|user_token_out|pool_base_token_account|pool_quote_token_account|user_base_token_account|user_quote_token_account|protocol_fee_recipient_token_account|input_token_account|output_token_account|input_token_mint|output_token_mint)"\s*:\s*"[1-9A-HJ-NP-Za-km-z]{32,44}"?[\s,]*$''']
+
+[[rules.allowlists]]
+description = "Historical writer-fencing UUIDs, not credentials; exactly two archived locks"
+condition = "AND"
+paths = ['''(^|/)docs/phase9/mainnet-(final|validated)/observations\.jsonl\.writer\.lock$''']
+regexTarget = "match"
+regexes = ['''^token"\s*:\s*"[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}"?[\s,]*$''']
+
+[[rules.allowlists]]
+description = "Literal safety-report prose mistakenly parsed as a key assignment"
+condition = "AND"
+paths = ['''(^|/)docs/phase15-engineering-report\.md$''']
+regexTarget = "secret"
+regexes = ['''^signing/broadcasting/spending$''']
+
+[[rules.allowlists]]
+description = "Four reviewed public on-chain addresses whose field names were truncated by the generic rule"
+condition = "AND"
+paths = ['''(^|/)(docs/phase9/revalidation\-2026\-11\-13/current\-buy\-simulations\.json|docs/phase9/revalidation\-2026\-11\-13/current\-buy\-simulations\.json|docs/phase9/recovery\-probe\-1794592705734/evidence\.json|docs/phase10/runtime/mainnet\-validated/evidence\.json)$''']
+regexTarget = "secret"
+regexes = [
+  '''^6Vo3245eszAb5wuqEMw8mGdbfRUdKbHhDHP5LcaGuTAB$''',
+  '''^94qWNrtmfn42h3ZjUZwWvK1MEo9uVmmrBPd2hpNjYDjb$''',
+  '''^GB62tayQqZnGxs5CGk3NwpRPpZtGuuDhHG3jMtjjNdUx$''',
+  '''^KfHbT5Jrr5SV3CDkQVCLiSNWyVv5DmuVaCzbAHrzMFQ$''',
+]
+
+[[rules.allowlists]]
+description = "Exact reviewed public-address fragment at a scanner chunk boundary"
+condition = "AND"
+paths = ['''(^|/)docs/phase9/revalidation\-2026\-11\-13/current\-buy\-simulations\.json$''']
+regexTarget = "secret"
+regexes = ['''^94qWNrtmfn42h3Zj$''']

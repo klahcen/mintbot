@@ -5,9 +5,9 @@ import {join} from "node:path";
 import {execFile} from "node:child_process";
 import {promisify} from "node:util";
 import {Pool} from "pg";
-const exec=promisify(execFile),bin="/usr/lib/postgresql/16/bin";
+const exec=promisify(execFile),bin=process.env.MINTBOT_TEST_PG_BIN??"/usr/lib/postgresql/16/bin";
 export async function persistentPostgres(root=join(homedir(),".local/state/mintbot-phase7-postgres")){
- const marker=join(root,"MINTBOT_PHASE7_PRIVATE_CLUSTER"), data=join(root,"data"),socket=join(root,"socket");
+ const marker=join(root,"MINTBOT_PHASE7_PRIVATE_CLUSTER"), data=join(root,"data"),socket=process.env.MINTBOT_TEST_SOCKET_ROOT?join(process.env.MINTBOT_TEST_SOCKET_ROOT,"p7"):join(root,"socket");
  const user=userInfo().username;
  let existing=false;try{existing=(await readFile(marker,"utf8"))==="mintbot-read-only-research-v7\n";}catch(e){if((e as NodeJS.ErrnoException).code!=="ENOENT")throw e;}
  if(!existing){
