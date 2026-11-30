@@ -1,0 +1,64 @@
+name: Mintbot verification-only CI
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == 'klahcen/mintbot' && github.head_ref == 'ci/verification-only'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      MODE: paper
+      REAL_MARKET_PAPER: 'false'
+      MONITOR_PROGRAMS: ''
+      MINTBOT_TEST_PG_BIN: /usr/lib/postgresql/16/bin
+      PYTHONDONTWRITEBYTECODE: '1'
+      NPM_CONFIG_USERCONFIG: /dev/null
+      NPM_CONFIG_CACHE: ${{ github.workspace }}/.ci-local/npm-cache
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Audit inherited inventory and vendor identity
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python3 scripts/ci/audit-verification-tree.py
+      - name: Scan Git history for secrets
+        shell: bash
+        run: |
+          archive="$RUNNER_TEMP/gitleaks.tar.gz"
+          curl --fail --silent --show-error --location --proto '=https' --max-time 120 \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz \
+            --output "$archive"
+          printf '%s  %s\n' 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb "$archive" | sha256sum -c -
+          tar -xOf "$archive" gitleaks > "$RUNNER_TEMP/gitleaks"
+          chmod 700 "$RUNNER_TEMP/gitleaks"
+          sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" -- \
+            "$RUNNER_TEMP/gitleaks" git . --log-opts=HEAD --config .gitleaks.toml \
+            --gitleaks-ignore-path .gitleaksignore --redact --exit-code 1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - name: Verify Node, npm and the locked vendor input
+        run: |
+          node scripts/ci/bootstrap-npm.mjs
+          export PATH="$PWD/.ci-local/npm-toolchain/bin:$PATH"
+          node scripts/ci/check-inputs.mjs
+          echo "$PWD/.ci-local/npm-toolchain/bin" >> "$GITHUB_PATH"
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Install PostgreSQL 16 test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-16 postgresql-client-16
+      - run: python3 scripts/ci/test.py
+      - run: python3 -m unittest discover -s tests -p 'test_phase*.py' -v
+      - name: Record verification scope
+        if: always()
+        run: echo 'Verification only. Release vulnerability, image and deployment gates were not evaluated.' >> "$GITHUB_STEP_SUMMARY"
