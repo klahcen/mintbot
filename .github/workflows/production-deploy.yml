@@ -1,0 +1,49 @@
+name: Mintbot approved PAPER deployment
+on:
+  workflow_dispatch:
+    inputs:
+      image:
+        description: Approved ghcr.io/klahcen/mintbot@sha256 digest
+        required: true
+        type: string
+      ci_run_id:
+        description: Successful main push run of ci.yml for this exact commit
+        required: true
+        type: string
+      authorization:
+        description: Type DEPLOY_PAPER_ONLY
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: mintbot-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: >-
+      github.repository == 'klahcen/mintbot' &&
+      github.ref == 'refs/heads/main' &&
+      vars.PRODUCTION_DEPLOY_ENABLED == 'true'
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify CI and send the narrowly scoped deployment request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRODUCTION_DEPLOY_ENABLED: ${{ vars.PRODUCTION_DEPLOY_ENABLED }}
+          APPROVED_PRODUCTION_SHA: ${{ vars.APPROVED_PRODUCTION_SHA }}
+          APPROVED_PRODUCTION_IMAGE: ${{ vars.APPROVED_PRODUCTION_IMAGE }}
+          DEPLOY_IMAGE: ${{ inputs.image }}
+          CI_RUN_ID: ${{ inputs.ci_run_id }}
+          DEPLOY_AUTHORIZATION: ${{ inputs.authorization }}
+          ORACLE_DEPLOY_HOST: ${{ vars.ORACLE_DEPLOY_HOST }}
+          ORACLE_DEPLOY_SSH_KEY: ${{ secrets.ORACLE_DEPLOY_SSH_KEY }}
+          ORACLE_DEPLOY_KNOWN_HOSTS: ${{ secrets.ORACLE_DEPLOY_KNOWN_HOSTS }}
+        run: python3 scripts/ci/request-production-deploy.py

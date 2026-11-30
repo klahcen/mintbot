@@ -1,0 +1,4 @@
+# Install root-owned as /etc/sudoers.d/mintbot-deploy only after independent review.
+# Validate with visudo -cf. Empty argument string forbids helper arguments.
+Defaults:mintbot-deploy env_reset,!setenv
+mintbot-deploy ALL=(root) NOPASSWD: /usr/local/libexec/mintbot-deploy ""

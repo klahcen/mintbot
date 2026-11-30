@@ -1,5 +1,7 @@
 # Ubuntu 24.04 cloud deployment
 
+For the disabled-by-default, digest-approved Oracle CD proposal and activation blockers, see [Oracle continuous deployment](oracle-continuous-deployment.md). That path does not authorize the manual setup/update commands below.
+
 Status: **PREPARED / LOCALLY VALIDATED**, subject to the evidence and limits in [Phase 19](phase19-engineering-report.md). No VPS, public domain, public certificate or external storage was provisioned. This is a standalone stack; do not merge it with `compose.yaml` or adopt local development volumes.
 
 The mandatory services are the paper dashboard/API and PostgreSQL. Caddy is required for public HTTPS; an SSH tunnel is the alternative while a domain is unavailable. Research is an optional, bounded operator job, stopped by default. Redis is unused. Host systemd timers run backups, monitoring and finite read-only RPC probes. No Docker socket is mounted into any container.

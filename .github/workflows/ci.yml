@@ -60,6 +60,11 @@ jobs:
           sudo apt-get install -y postgresql-16 postgresql-client-16
       - run: python3 scripts/ci/test.py
       - run: python3 -m unittest discover -s tests -p 'test_phase*.py' -v
+      - name: Verify disabled production deployment gates offline
+        run: |
+          python3 -m unittest discover -s tests/cd -v
+          sh -n deploy/cloud/deploy-ssh-command.sh
+          visudo -cf deploy/cloud/mintbot-deploy.sudoers.example
       - name: Record verification scope
         if: always()
         run: echo 'Verification only. Release vulnerability, image and deployment gates were not evaluated.' >> "$GITHUB_STEP_SUMMARY"
