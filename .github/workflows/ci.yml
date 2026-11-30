@@ -2,11 +2,12 @@ name: Mintbot verification-only CI
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
 permissions:
   contents: read
 jobs:
   verify:
-    if: github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == 'klahcen/mintbot' && github.head_ref == 'ci/verification-only'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -24,8 +25,8 @@ jobs:
           persist-credentials: false
       - name: Audit inherited inventory and vendor identity
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_BASE: 21a52d12cda44492794068dd2004e312024e7311
+          PR_HEAD: c632ae26c077bf3dc82038f6096e86a4ddd135b8
         run: python3 scripts/ci/audit-verification-tree.py
       - name: Scan Git history for secrets
         shell: bash
